@@ -2,7 +2,7 @@
 
 Ứng dụng hỗ trợ giao tiếp **Chat Streaming** và trích xuất **Vector Embedding** cục bộ (Local) dựa trên mô hình ngôn ngữ lớn (LLM), sử dụng server backend `llama.cpp` tương thích với chuẩn OpenAI API.
 
-![Giao diện ứng dụng](UI.png)
+![Giao diện ứng dụng](image\UI.png)
 
 ---
 
