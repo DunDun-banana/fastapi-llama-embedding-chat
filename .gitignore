@@ -1,0 +1,49 @@
+# Environmental variables / Secret keys (BẮT BUỘC BẢO MẬT)
+.env
+.env.local
+*.pem
+
+# Python virtual environment (uv / venv)
+.venv/
+venv/
+ENV/
+env/
+
+# Bỏ qua thư mục chứa các model LLM / Weights
+models/
+*.gguf
+*.bin
+*.pt
+*.safetensors
+*.onnx
+
+# Bỏ qua thư mục cache của Hugging Face (nếu có tải tự động)
+.cache/
+huggingface/
+
+# Python cache & temporary files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Jupyter Notebook checkpoints & cache
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# uv cache & build output
+.uv/
+dist/
+build/
+*.egg-info/
+
+# IDE / Editor configuration
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS temporary files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qwen2.5 Local Web Chat & Embedding</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-800 text-white p-4 shadow-md text-center font-bold text-xl">
+        🤖 Local AI Assistant & Embedding Tool (Qwen2.5 1.5B)
+    </header>
+
+    <!-- Khu vực chính chia làm 2 phần: Chat (trái) & Embedding (phải) -->
+    <div class="flex-1 flex overflow-hidden max-w-7xl w-full mx-auto p-4 gap-4">
+        
+        <!-- CỘT 1: Khung Chat (Giữ nguyên tính năng cũ) -->
+        <div class="flex-1 flex flex-col bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-slate-700 text-white p-2 text-sm font-semibold text-center">💬 Khung Chat LLM</div>
+            <main id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div class="bg-blue-100 text-blue-900 p-3 rounded-lg max-w-[80%] shadow-sm">
+                    Xin chào! Tôi có thể giúp gì cho bạn hôm nay?
+                </div>
+            </main>
+            <footer class="p-3 border-t border-gray-200">
+                <form id="chat-form" class="flex gap-2">
+                    <input type="text" id="user-input" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Nhập câu hỏi..." required />
+                    <button type="submit" id="send-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">Gửi</button>
+                </form>
+            </footer>
+        </div>
+
+        <!-- CỘT 2: Khung Trải nghiệm Embedding Vector (Mới thêm) -->
+        <div class="w-96 flex flex-col bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden p-4">
+            <div class="text-slate-700 font-semibold border-b pb-2 mb-3">🔍 Trích xuất Vector Embedding</div>
+            
+            <div class="flex flex-col gap-3 flex-1">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Nhập văn bản cần mã hóa:</label>
+                    <textarea id="embedding-input" rows="3" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nhập câu để tạo vector..."></textarea>
+                </div>
+                
+                <button id="embedding-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+                    Tạo Vector Embedding
+                </button>
+
+                <div class="flex-1 flex flex-col mt-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Kết quả trả về:</label>
+                    <div id="embedding-result" class="flex-1 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs font-mono overflow-y-auto text-gray-700 whitespace-pre-wrap">
+                        Chưa có dữ liệu. Hãy nhập văn bản và bấm nút phía trên.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript xử lý cả Chat và Embedding -->
+    <script>
+        // --- XỬ LÝ CHAT ---
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatBox = document.getElementById('chat-box');
+        const sendBtn = document.getElementById('send-btn');
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const prompt = userInput.value.trim();
+            if (!prompt) return;
+
+            appendMessage(prompt, 'user');
+            userInput.value = '';
+            sendBtn.disabled = true;
+
+            const aiMessageDiv = appendMessage('', 'ai');
+
+            try {
+                const formData = new FormData();
+                formData.append('prompt', prompt);
+                const response = await fetch('/api/chat', { method: 'POST', body: formData });
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    aiMessageDiv.innerText += decoder.decode(value, { stream: true });
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+            } catch (error) {
+                aiMessageDiv.innerText = "❌ Lỗi kết nối tới Server!";
+            } finally {
+                sendBtn.disabled = false;
+            }
+        });
+
+        function appendMessage(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = sender === 'user' 
+                ? 'bg-slate-700 text-white p-3 rounded-lg max-w-[80%] ml-auto text-sm shadow-sm' 
+                : 'bg-white text-gray-800 p-3 rounded-lg max-w-[80%] border border-gray-200 text-sm shadow-sm';
+            msgDiv.innerText = text;
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return msgDiv;
+        }
+
+        // --- XỬ LÝ EMBEDDING ---
+        const embeddingBtn = document.getElementById('embedding-btn');
+        const embeddingInput = document.getElementById('embedding-input');
+        const embeddingResult = document.getElementById('embedding-result');
+
+        embeddingBtn.addEventListener('click', async () => {
+            const text = embeddingInput.value.trim();
+            if (!text) {
+                alert("Vui lòng nhập văn bản!");
+                return;
+            }
+
+            embeddingResult.innerText = "⏳ Đang tính toán vector...";
+            embeddingBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/embeddings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+                
+                // In dữ liệu thực tế ra Console của Trình duyệt (F12) để kiểm tra
+                console.log("Dữ liệu nhận được từ API:", data);
+
+                if (response.ok && Array.isArray(data.embedding)) {
+                    // Ép kiểu Number(n) an toàn trước khi gọi toFixed(4)
+                    const sampleVector = data.embedding
+                        .slice(0, 8)
+                        .map(n => Number(n).toFixed(4))
+                        .join(', ');
+
+                    embeddingResult.innerText = 
+                        `✨ Kích thước Vector (Dimension): ${data.dimension}\n\n` +
+                        `📊 8 giá trị đầu tiên:\n[${sampleVector}, ...]`;
+                } else {
+                    embeddingResult.innerText = `❌ Lỗi dữ liệu từ Server:\n${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (err) {
+                // Phân biệt rõ lỗi giao diện (JS) hay lỗi mạng
+                console.error(err);
+                embeddingResult.innerText = `❌ Lỗi xử lý giao diện: ${err.message}`;
+            } finally {
+                embeddingBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

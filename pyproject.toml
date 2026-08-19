@@ -1,0 +1,22 @@
+[project]
+name = "CALL-LLM-API"
+version = "0.1.0"
+description = "Project đơn giản gọi LLM API với FastAPI và Flask"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=1.0.0",
+    "fastapi>=0.100.0",
+    "flask>=3.0.0",
+    "uvicorn>=0.20.0",
+    "python-dotenv>=1.0.0",
+    "ipykernel>=7.3.0",
+    "ollama>=0.6.2",
+    "llama-cpp-python[server]>=0.3.35",
+    "huggingface-hub>=1.28.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.32",
+]
+
+[tool.uv]
+package = false
